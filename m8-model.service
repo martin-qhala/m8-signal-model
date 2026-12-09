@@ -1,0 +1,15 @@
+# systemd unit for the scoring API. Install: sudo cp m8-model.service /etc/systemd/system/ && sudo systemctl enable --now m8-model
+[Unit]
+Description=M8 signal model API
+After=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/mnt/volume_qko3nkn/m8
+EnvironmentFile=/etc/m8-model.env
+ExecStart=/mnt/volume_qko3nkn/m8/.venv/bin/uvicorn serve:app --app-dir src --host 0.0.0.0 --port 8000 --workers 2
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

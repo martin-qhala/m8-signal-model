@@ -5,3 +5,5 @@ requests>=2.31
 lightgbm>=4.3
 scikit-learn>=1.4
 # torch is only needed for the neural network (train.py); install the CUDA build on the GPU server
+fastapi>=0.110      # serve.py (scoring API)
+uvicorn>=0.29
