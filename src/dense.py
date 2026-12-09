@@ -24,6 +24,9 @@ from features import COIN_FEATURES, H1, enrich, outcomes
 OUT = DATA / "dense"
 TAB = COIN_FEATURES + ["btc_ret_24", "btc_trend", "has_5m"]
 STRIDE = int(os.getenv("DENSE_STRIDE", "1"))
+TAG = os.getenv("DENSE_TAG", "")                       # name suffix so several dense runs keep their own files
+_stop = pd.Timestamp(os.getenv("DENSE_STOP_AT", "2100-01-01T00:00:00Z"))
+STOP_AT = (_stop if _stop.tzinfo else _stop.tz_localize("UTC")).timestamp()   # no new epoch after this (UTC)
 CFG = dict(d=int(os.getenv("DENSE_D", "256")), layers=int(os.getenv("DENSE_LAYERS", "6")), drop=0.1,
            lr=float(os.getenv("DENSE_LR", "3e-4")), epochs=int(os.getenv("DENSE_EPOCHS", "5")),
            batch=int(os.getenv("DENSE_BATCH", "4096")))
@@ -226,6 +229,9 @@ def train():
         yv = Y[torch.as_tensor(va_dense, device=dev)].cpu().numpy()
         best, state = -1, None
         for ep in range(CFG["epochs"]):
+            if ep and time.time() > STOP_AT:
+                log(f"  stop time reached: keeping the best of {ep} epochs")
+                break
             net.train()
             t_ep = time.time()
             perm = torch.as_tensor(np.random.default_rng(ep).permutation(tr), device=dev)
@@ -246,14 +252,14 @@ def train():
             if auc > best:
                 best, state = auc, {k: v.detach().clone() for k, v in net.state_dict().items()}
         net.load_state_dict(state)
-        torch.save({"cfg": CFG, "state": state, "mu": mu, "sd": sd, "features": TAB}, MODELS / f"dense_{year}.pt")
+        torch.save({"cfg": CFG, "state": state, "mu": mu, "sd": sd, "features": TAB}, MODELS / f"dense{TAG}_{year}.pt")
 
         p = cross_scores()
         cts = cross.ts.to_numpy()
         va = (cts >= v0) & (cts < t0 - 3 * 86_400_000) & ~np.isnan(p)
         te = (cts >= t0) & (cts < ms(f"{year + 1}-01-01")) & ~np.isnan(p)
-        results.append(evaluate(np.nan_to_num(p, nan=0.5), cross, va, te, "dense", str(year)))
-        (MODELS / "dense_metrics.json").write_text(json.dumps({"cfg": CFG, "results": results}, indent=1))
+        results.append(evaluate(np.nan_to_num(p, nan=0.5), cross, va, te, f"dense{TAG}", str(year)))
+        (MODELS / f"dense{TAG}_metrics.json").write_text(json.dumps({"cfg": CFG, "results": results}, indent=1))
         del X, net, opt
         torch.cuda.empty_cache()
     log("Dense training done")
