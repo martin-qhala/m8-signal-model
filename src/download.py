@@ -4,6 +4,7 @@ Run: python src/download.py            (all kinds)
      python src/download.py 1h funding (only some)
 Files already downloaded are skipped, so it can be re-run to resume or to add new months."""
 import io
+import os
 import sys
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -103,10 +104,10 @@ def main():
     syms = coins()
     print(f"{len(syms)} coins, {', '.join(kinds)}, from {START}", flush=True)
     with requests.Session() as session:
-        session.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=64))
+        session.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=160))
         for kind in kinds:
             jobs = [(kind, s, m) for s in syms for m in months()]
-            with ThreadPoolExecutor(48) as pool:
+            with ThreadPoolExecutor(int(os.getenv("DL_THREADS", "128"))) as pool:
                 got = list(pool.map(lambda j: (j[1], fetch(*j, session)), jobs))
             by = {}
             for s, p in got:

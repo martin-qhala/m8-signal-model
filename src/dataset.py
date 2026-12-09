@@ -9,8 +9,8 @@ from multiprocessing import Pool
 import numpy as np
 import pandas as pd
 
-from config import (ATR_STOP_MULT, CANDLES, DATASET, FEE_PCT, FUNDING, HORIZON, MIN_CANDLES, SEQ5_LEN, SEQ_LEN,
-                    START)
+from config import (ATR_STOP_MULT, CANDLES, DATASET, FEE_PCT, FUNDING, HORIZON, MAX_FEE_R, MIN_CANDLES, SEQ5_LEN,
+                    SEQ_LEN, START)
 from features import COIN_FEATURES, H1, enrich, outcomes
 
 START_MS = int(pd.Timestamp(START + "-01", tz="UTC").timestamp() * 1000)
@@ -48,6 +48,8 @@ def coin(sym):
     m = enrich(m, funding, listed).merge(_BTC["ctx"], on="ts", how="left")
     idx = np.flatnonzero((m.cross != 0).to_numpy())
     idx = idx[(idx >= SEQ_LEN) & (idx < len(m) - HORIZON)]      # need history and a full future window
+    fee_r = FEE_PCT / (ATR_STOP_MULT * m.atr_pct.to_numpy()[idx])
+    idx = idx[fee_r <= MAX_FEE_R]                                  # the bot skips these (stop too tight for fees)
     if not len(idx):
         return None
     d = m.cross.to_numpy()[idx].astype(np.int64)
@@ -55,7 +57,7 @@ def coin(sym):
                       ATR_STOP_MULT, HORIZON, FEE_PCT)
     keep = ~np.isnan(win)
     idx, d, win, r = idx[keep], d[keep], win[keep], r[keep]
-    rows = m.loc[idx, COIN_FEATURES].reset_index(drop=True)
+    rows = m.loc[idx, COIN_FEATURES].replace([np.inf, -np.inf], np.nan).reset_index(drop=True)
     rows["btc_ret_24"] = m.btc_ret24.to_numpy()[idx] * d
     rows["btc_trend"] = m.btc_trend4h.to_numpy()[idx] * d
     rows["symbol"], rows["ts"], rows["win"], rows["r"] = sym, m.ts.to_numpy()[idx], win.astype(np.int8), r

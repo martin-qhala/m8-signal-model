@@ -28,5 +28,6 @@ VALID_MONTHS = 6
 ATR_STOP_MULT = 1.5
 HORIZON = 72          # hours a trade may stay open in the simulation
 FEE_PCT = 0.0008      # round trip taker fees
+MAX_FEE_R = 0.3       # skip trades whose fees exceed 0.3R (the bot skips them too: stop too tight)
 SEQ_LEN = 64          # 1h candles the neural network sees
 SEQ5_LEN = 144        # 5m candles the neural network sees (12 hours)

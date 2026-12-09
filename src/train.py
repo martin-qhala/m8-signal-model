@@ -26,7 +26,7 @@ import pandas as pd
 import xgboost as xgb
 from sklearn.metrics import roc_auc_score
 
-from config import DATASET, MODELS, TEST_YEARS, VALID_MONTHS
+from config import ATR_STOP_MULT, DATASET, FEE_PCT, MAX_FEE_R, MODELS, TEST_YEARS, VALID_MONTHS
 from features import FEATURES
 
 TAB = FEATURES + ["has_5m"]
@@ -205,9 +205,14 @@ def gpu_data(df, seq1, seq5, tr):
 # ---------------- main ----------------
 def main():
     df = pd.read_parquet(DATASET)
-    X, y = df[TAB].to_numpy(np.float32), df.win.to_numpy()
     seq1 = np.load(DATASET.with_suffix(".seq1.npy"), mmap_mode="r")
     seq5 = np.load(DATASET.with_suffix(".seq5.npy"), mmap_mode="r")
+    ok = (FEE_PCT / (ATR_STOP_MULT * df.atr_pct) <= MAX_FEE_R).to_numpy()   # the bot skips stops too tight for fees
+    if not ok.all():
+        log(f"Dropping {(~ok).sum():,} rows whose fees exceed {MAX_FEE_R}R (dead or illiquid coins)")
+        df, seq1, seq5 = df[ok].reset_index(drop=True), seq1[ok], seq5[ok]
+    df[TAB] = df[TAB].replace([np.inf, -np.inf], np.nan)
+    X, y = df[TAB].to_numpy(np.float32), df.win.to_numpy()
     log(f"{len(df):,} rows, {df.symbol.nunique()} coins, sweep={SWEEP}, nn={USE_NN}")
     if USE_NN:
         import torch
