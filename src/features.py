@@ -1,15 +1,17 @@
 """Indicators and signal rules copied from the bot's strategy.py (keep them in step), plus the model's features.
-Every feature uses only candles that had closed at signal time: no look-ahead."""
+Every feature uses only data that existed when the signal candle closed: no look-ahead."""
 import numpy as np
 import pandas as pd
+from numba import njit
 
 H1, H4 = 3_600_000, 14_400_000
 EMA_FAST, EMA_SLOW, TREND_FAST, TREND_SLOW = 9, 21, 50, 200
 ADX_MIN, RSI_LONG, RSI_SHORT = 22.0, (50, 70), (30, 50)
 
-FEATURES = ["dir", "rule_ok", "rsi", "adx", "atr_pct", "ema_gap", "trend_agree", "dist_ema50_4h",
-            "dist_ema200_4h", "ret_1", "ret_4", "ret_24", "ret_72", "vol_ratio", "taker_4", "taker_24",
-            "rvol_24", "rvol_ratio", "range_pos_24", "hour", "dow", "btc_ret_24", "btc_trend", "vol_rel"]
+COIN_FEATURES = ["dir", "rule_ok", "rsi", "adx", "atr_pct", "ema_gap", "trend_agree", "dist_ema50_4h",
+                 "dist_ema200_4h", "ret_1", "ret_4", "ret_24", "ret_72", "vol_ratio", "taker_4", "taker_24",
+                 "rvol_24", "rvol_ratio", "range_pos_24", "hour", "dow", "funding", "funding_3", "age_days"]
+FEATURES = COIN_FEATURES + ["btc_ret_24", "btc_trend", "vol_rel"]
 
 
 # ---------- indicators (same as strategy.py) ----------
@@ -59,12 +61,19 @@ def trend_4h(h):
     return pd.DataFrame({"avail": h.ts + H4, "trend": t, "ema50_4h": ef, "ema200_4h": es})
 
 
-def enrich(m):
-    """1h candles -> indicators, the bot's signal, and EMA-cross candidates. Rows stay one per candle."""
+def enrich(m, funding=None, listed_ms=None):
+    """1h candles (+ optional funding history: ts, rate) -> indicators, the bot's signal, EMA-cross candidates
+    and the coin's features. listed_ms = when the coin was listed (default: its first candle). One row per candle."""
     m = m.copy().reset_index(drop=True)
     m["avail"] = m.ts + H1
     m = pd.merge_asof(m, trend_4h(to_4h(m)), on="avail", direction="backward")
     m["trend"] = m.trend.fillna(0)
+    if funding is not None and len(funding):
+        f = funding.sort_values("ts").assign(funding_3=lambda x: x.rate.rolling(3, min_periods=1).mean())
+        m = pd.merge_asof(m, f.rename(columns={"ts": "avail", "rate": "f_last"})[["avail", "f_last", "funding_3"]],
+                          on="avail", direction="backward")
+    else:
+        m["f_last"], m["funding_3"] = np.nan, np.nan
     f, s = ema(m.close, EMA_FAST), ema(m.close, EMA_SLOW)
     m["cross"] = np.where((f.shift() <= s.shift()) & (f > s), 1, np.where((f.shift() >= s.shift()) & (f < s), -1, 0))
     m["rsi"], m["adx"], m["atr"] = rsi(m.close), adx(m), atr(m)
@@ -94,35 +103,46 @@ def enrich(m):
     m["range_pos_24"] = ((m.close - lo) / (hi - lo) - 0.5) * d
     t = pd.to_datetime(m.ts, unit="ms")
     m["hour"], m["dow"] = t.dt.hour, t.dt.dayofweek
+    m["funding"] = m.f_last * d * 1e4                                 # basis points; + = this side pays
+    m["funding_3"] = m.funding_3 * d * 1e4
+    first = m.ts.iat[0] if listed_ms is None else listed_ms
+    m["age_days"] = ((m.ts - first) / 86_400_000).clip(0, 365)      # days since listing, capped (new coins are wild)
     return m
 
 
-def outcome(m, i, d, atr_mult, horizon, fee_pct):
-    """Replay the bot's exits from candle i's close. Returns (reached +1R before the stop, result in R).
+@njit(cache=True)
+def outcomes(hi, lo, cl, atr_, idx, dirs, atr_mult, horizon, fee_pct):
+    """Replay the bot's exits from each candidate's close. Returns (reached +1R before the stop, result in R).
     Stop 1.5 ATR; at +1R close half and move the stop to breakeven + 0.1R; trail 1R behind the best price
     from +1.5R; target 3R. When a candle touches both the stop and a target, the stop is assumed (cautious)."""
-    hi, lo, cl = m["high"], m["low"], m["close"]
-    entry, R = cl[i], atr_mult * m["atr"][i]
-    if not R > 0:
-        return np.nan, np.nan
-    stop, best, half, res = entry - d * R, 0.0, False, 0.0
-    for j in range(i + 1, min(i + 1 + horizon, len(cl))):
-        worst_r = (lo[j] - entry) / R if d == 1 else (entry - hi[j]) / R
-        best_r = (hi[j] - entry) / R if d == 1 else (entry - lo[j]) / R
-        stop_r = (stop - entry) / R * d
-        if worst_r <= stop_r:
-            res += (0.5 if half else 1.0) * stop_r
-            break
-        best = max(best, best_r)
-        if not half and best >= 1.0:
-            half, res = True, 0.5 * 1.0
-            stop = entry + d * 0.1 * R
-        if best >= 1.5:
-            stop = entry + d * max((stop - entry) * d / R, best - 1.0) * R
-        if best >= 3.0:
-            res += 0.5 * 3.0
-            break
-    else:
+    n = len(idx)
+    win, res_out = np.full(n, np.nan), np.full(n, np.nan)
+    for k in range(n):
+        i, d = idx[k], dirs[k]
+        entry, R = cl[i], atr_mult * atr_[i]
+        if not R > 0:
+            continue
+        stop, best, half, res, done = entry - d * R, 0.0, False, 0.0, False
         last = min(i + horizon, len(cl) - 1)
-        res += (0.5 if half else 1.0) * (cl[last] - entry) / R * d
-    return float(half), res - fee_pct * entry / R
+        for j in range(i + 1, last + 1):
+            worst_r = (lo[j] - entry) / R if d == 1 else (entry - hi[j]) / R
+            best_r = (hi[j] - entry) / R if d == 1 else (entry - lo[j]) / R
+            stop_r = (stop - entry) / R * d
+            if worst_r <= stop_r:
+                res += (0.5 if half else 1.0) * stop_r
+                done = True
+                break
+            best = max(best, best_r)
+            if not half and best >= 1.0:
+                half, res = True, 0.5
+                stop = entry + d * 0.1 * R
+            if best >= 1.5:
+                stop = entry + d * max((stop - entry) * d / R, best - 1.0) * R
+            if best >= 3.0:
+                res += 0.5 * 3.0
+                done = True
+                break
+        if not done:
+            res += (0.5 if half else 1.0) * (cl[last] - entry) / R * d
+        win[k], res_out[k] = 1.0 if half else 0.0, res - fee_pct * entry / R
+    return win, res_out

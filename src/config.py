@@ -1,26 +1,32 @@
-"""Settings shared by every step. Paths can be moved with DATA_ROOT (default ./data)."""
+"""Settings shared by every step. Data location: DATA_ROOT (default ./data)."""
 import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.getenv("DATA_ROOT", ROOT / "data"))
-RAW = DATA / "raw"            # monthly CSVs from data.binance.vision
-CANDLES = DATA / "candles"    # one parquet per coin (1h)
+RAW = DATA / "raw"                 # monthly CSVs from data.binance.vision
+CANDLES = DATA / "candles"         # candles/<interval>/<COIN>.parquet
+FUNDING = DATA / "funding"         # funding/<COIN>.parquet
 DATASET = DATA / "dataset.parquet"
-MODELS = ROOT / "models"
+MODELS = Path(os.getenv("MODELS_DIR", ROOT / "models"))   # where train.py saves and the API loads
 
-# Liquid USDT perpetuals on Binance Futures. A coin listed later simply has fewer rows.
-SYMBOLS = ["BTC", "ETH", "BNB", "SOL", "XRP", "DOGE", "ADA", "AVAX", "LINK", "DOT", "LTC", "BCH", "TRX", "ATOM",
-           "ETC", "FIL", "NEAR", "UNI", "AAVE", "XLM", "ALGO", "SAND", "APT", "ARB", "OP", "SUI", "INJ", "TIA",
-           "SEI", "WLD"]
-START = "2020-01"
+# COINS=all (default): every USDT perpetual Binance lists or listed, delisted ones included (no survivorship bias).
+# COINS=core: the 30 liquid coins of the first version. Or a comma-separated list: COINS=BTC,ETH,SOL
+CORE = ["BTC", "ETH", "BNB", "SOL", "XRP", "DOGE", "ADA", "AVAX", "LINK", "DOT", "LTC", "BCH", "TRX", "ATOM",
+        "ETC", "FIL", "NEAR", "UNI", "AAVE", "XLM", "ALGO", "SAND", "APT", "ARB", "OP", "SUI", "INJ", "TIA",
+        "SEI", "WLD"]
+COINS = os.getenv("COINS", "all").strip()
+START = os.getenv("START", "2020-01")
+MIN_CANDLES = 2000                 # coins with less 1h history are left out (~3 months)
 
-# Time splits (UTC). Train on the past, pick the threshold on VALID, report on TEST (never seen in training).
-TRAIN_END = "2024-07-01"
-VALID_END = "2025-01-01"
+# Walk-forward test years: for each, train on everything up to 6 months before it, tune on those 6 months,
+# test on the year. FINAL: the model the API serves, trained on all but the last VALID_MONTHS months.
+TEST_YEARS = [2023, 2024, 2025, 2026]
+VALID_MONTHS = 6
 
 # Labels: same exits as the bot's strategy.py
 ATR_STOP_MULT = 1.5
 HORIZON = 72          # hours a trade may stay open in the simulation
 FEE_PCT = 0.0008      # round trip taker fees
-SEQ_LEN = 64          # candles the neural network looks back over
+SEQ_LEN = 64          # 1h candles the neural network sees
+SEQ5_LEN = 144        # 5m candles the neural network sees (12 hours)
