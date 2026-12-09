@@ -1,5 +1,5 @@
 """Scoring API for the bot. Runs on the GPU server:
-    M8_API_KEY=... uvicorn serve:app --app-dir src --host 0.0.0.0 --port 8000
+    M8_API_KEY=... uvicorn serve:app --app-dir src --host 127.0.0.1 --port 8000
 
 POST /score  {"symbol": "SOL"}   header  Authorization: Bearer <M8_API_KEY>
 -> {"symbol": "SOL", "direction": 1, "p": 0.53, "threshold": 0.51, "take": true, "candle": "2026-12-09T11:00:00Z"}

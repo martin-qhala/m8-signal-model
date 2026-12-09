@@ -7,7 +7,7 @@ After=network-online.target
 User=ubuntu
 WorkingDirectory=/mnt/volume_qko3nkn/m8
 EnvironmentFile=/etc/m8-model.env
-ExecStart=/mnt/volume_qko3nkn/m8/.venv/bin/uvicorn serve:app --app-dir src --host 0.0.0.0 --port 8000 --workers 2
+ExecStart=/mnt/volume_qko3nkn/m8/.venv/bin/uvicorn serve:app --app-dir src --host 127.0.0.1 --port 8000 --workers 2
 Restart=always
 RestartSec=5
 
