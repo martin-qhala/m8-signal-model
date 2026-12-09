@@ -1,0 +1,48 @@
+{
+ "lightgbm": {
+  "auc": 0.5244,
+  "threshold": 0.5033,
+  "all_crosses": {
+   "trades": 22980,
+   "avg_r": -0.0452,
+   "total_r": -1039.4,
+   "kept": 15093,
+   "kept_avg_r": -0.0169,
+   "kept_total_r": -255.7
+  },
+  "bot_signals": {
+   "trades": 1795,
+   "avg_r": -0.0679,
+   "total_r": -121.9,
+   "kept": 1190,
+   "kept_avg_r": -0.0284,
+   "kept_total_r": -33.8
+  }
+ },
+ "neural_net": {
+  "auc": 0.5313,
+  "threshold": 0.546,
+  "all_crosses": {
+   "trades": 22980,
+   "avg_r": -0.0452,
+   "total_r": -1039.4,
+   "kept": 5593,
+   "kept_avg_r": 0.0353,
+   "kept_total_r": 197.7
+  },
+  "bot_signals": {
+   "trades": 1795,
+   "avg_r": -0.0679,
+   "total_r": -121.9,
+   "kept": 308,
+   "kept_avg_r": -0.0061,
+   "kept_total_r": -1.9
+  }
+ },
+ "splits": {
+  "train_before": "2024-07-01",
+  "validation_until": "2025-01-01",
+  "test_from": "2025-01-01",
+  "test_until": "2026-11-27"
+ }
+}
