@@ -61,9 +61,10 @@ def trend_4h(h):
     return pd.DataFrame({"avail": h.ts + H4, "trend": t, "ema50_4h": ef, "ema200_4h": es})
 
 
-def enrich(m, funding=None, listed_ms=None):
+def enrich(m, funding=None, listed_ms=None, orient="cross"):
     """1h candles (+ optional funding history: ts, rate) -> indicators, the bot's signal, EMA-cross candidates
-    and the coin's features. listed_ms = when the coin was listed (default: its first candle). One row per candle."""
+    and the coin's features. listed_ms = when the coin was listed (default: its first candle). One row per candle.
+    orient="cross": features point the way of each EMA cross (NaN elsewhere); "long": every row as seen by a long."""
     m = m.copy().reset_index(drop=True)
     m["avail"] = m.ts + H1
     m = pd.merge_asof(m, trend_4h(to_4h(m)), on="avail", direction="backward")
@@ -82,9 +83,9 @@ def enrich(m, funding=None, listed_ms=None):
     m["signal"] = np.where(longs, 1, np.where(shorts, -1, 0))
     m.loc[: 60 + 4 * TREND_SLOW, ["signal", "cross"]] = 0          # warm-up (200 4h candles)
 
-    d = m.cross.replace(0, np.nan)                                    # direction for oriented features
+    d = m.cross.replace(0, np.nan) if orient == "cross" else pd.Series(1.0, index=m.index)   # feature direction
     lc = np.log(m.close)
-    m["dir"] = m.cross
+    m["dir"] = m.cross if orient == "cross" else 1
     m["rule_ok"] = (m.signal != 0).astype(int)
     m["atr_pct"] = m.atr / m.close
     m["ema_gap"] = (f - s) / m.atr * d
