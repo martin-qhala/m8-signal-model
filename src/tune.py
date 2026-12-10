@@ -21,7 +21,9 @@ from train import TAB, evaluate, folds, log
 
 TRIALS = int(os.getenv("TUNE_TRIALS", "80"))
 HOURS = float(os.getenv("TUNE_HOURS", "6"))
-OUT = MODELS / "tuned"
+OUT = MODELS / os.getenv("TUNE_OUT", "tuned")
+WHICH = [m.strip() for m in os.getenv("TUNE_MODELS", "xgboost,lightgbm").split(",")]
+SEED = int(os.getenv("TUNE_SEED", "42"))
 OUT.mkdir(parents=True, exist_ok=True)
 RESULTS = OUT / "trials.jsonl"
 
@@ -62,7 +64,7 @@ def main():
     fs = folds(df.ts.to_numpy())
     years, final = [f for f in fs if f[0] != "final"], next(f for f in fs if f[0] == "final")
     log(f"Tuning on {len(df):,} rows, {len(years)} walk-forward years, up to {TRIALS} trials per model, {HOURS} h cap")
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(SEED)
     t_end = time.time() + HOURS * 3600
     best = {"xgboost": (-1, None), "lightgbm": (-1, None)}
     for trial in range(TRIALS):
@@ -70,6 +72,8 @@ def main():
             log("Time cap reached")
             break
         for name, space, fit in (("xgboost", xgb_space, fit_xgb), ("lightgbm", lgb_space, fit_lgb)):
+            if name not in WHICH:
+                continue
             p = space(rng)
             t0 = time.time()
             aucs = []
@@ -85,6 +89,10 @@ def main():
                 best[name], mark = (score, p), "  <- best so far"
             log(f"trial {trial:3d} {name:8s} valid AUC {score:.4f}  ({time.time() - t0:.0f}s){mark}")
 
+    if len(WHICH) < 2:      # a side search: keep its trials and best settings; the main search builds the serving set
+        (OUT / "best.json").write_text(json.dumps({k: v for k, v in best.items() if v[1]}, indent=1, default=float))
+        log(f"Side search done: {json.dumps({k: round(v[0], 5) for k, v in best.items() if v[1]})}")
+        return
     # Report the winners on the test years, then train them on the final split for serving.
     log(f"Best: xgboost {best['xgboost'][0]:.4f}, lightgbm {best['lightgbm'][0]:.4f}. Test-year check:")
     tested = []
