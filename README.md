@@ -35,7 +35,8 @@ R = the trade's result in stop-distances, after fees. "Bot signals" = the trades
 | LightGBM | 0.5302 | -0.021R -> +0.049R |
 | trees + transformer ensemble | 0.5284 | -0.021R -> +0.045R |
 | best transformer | 0.5242 | -0.021R -> +0.025R |
-| dense transformer (13.6M rows) | 0.51 | weaker than the trees |
+| trees with tuned settings (~800 trials) | 0.5294 | -0.021R -> +0.034R (no better; 2026 worse) |
+| dense transformer (13.6M rows; also a 3x larger one) | 0.51 | weaker than the trees |
 
 Per year, the served trees model:
 
@@ -49,7 +50,7 @@ Per year, the served trees model:
 **What this means:** an AUC around 0.53 is a weak signal, but in the three most recent years the filter turned the
 bot's slightly losing signals into slightly winning ones on thousands of unseen trades. It did not help in 2023.
 Bigger networks did not beat the trees. Full numbers: `models/metrics.json` (per model, per year) and
-`models/runs.jsonl` (every run); `models/nn.pt` is the best transformer (research only).
+`models/runs.jsonl` (every run), `models/tuned/` (the settings search); `models/nn.pt` is the best transformer (research only).
 
 ## Run it
 ```bash

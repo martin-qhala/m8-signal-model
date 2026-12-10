@@ -1,0 +1,238 @@
+{
+ "best_params": {
+  "xgboost": {
+   "max_depth": 4,
+   "eta": 0.08131003388509177,
+   "subsample": 0.7905305698501974,
+   "colsample_bytree": 0.6081218827209023,
+   "min_child_weight": 59.25792970318422,
+   "lambda": 0.11706083377588758,
+   "alpha": 7.5106519993487275,
+   "gamma": 0.5,
+   "max_bin": 512
+  },
+  "lightgbm": {
+   "num_leaves": 63,
+   "learning_rate": 0.06643831666123398,
+   "min_child_samples": 323,
+   "subsample": 0.954776121935675,
+   "colsample_bytree": 0.7522743643221883,
+   "reg_lambda": 35.54863231500538,
+   "reg_alpha": 0.1051410686297621,
+   "min_split_gain": 0.1
+  }
+ },
+ "best_valid_auc": {
+  "xgboost": 0.5386037765354847,
+  "lightgbm": 0.5348584444671152
+ },
+ "test": {
+  "tuned_xgboost": {
+   "test_auc": 0.5243,
+   "bot_avg_r": -0.0205,
+   "bot_kept_avg_r": 0.0308,
+   "years": {
+    "2023": {
+     "test_auc": 0.5254,
+     "bot": {
+      "n": 6189,
+      "avg_r": -0.0642,
+      "kept": 2717,
+      "kept_avg_r": -0.1188
+     },
+     "all": {
+      "n": 68668,
+      "avg_r": -0.0571,
+      "kept": 18629,
+      "kept_avg_r": -0.0192
+     }
+    },
+    "2024": {
+     "test_auc": 0.5408,
+     "bot": {
+      "n": 8918,
+      "avg_r": 0.0238,
+      "kept": 2548,
+      "kept_avg_r": 0.1327
+     },
+     "all": {
+      "n": 99632,
+      "avg_r": -0.004,
+      "kept": 24830,
+      "kept_avg_r": 0.1003
+     }
+    },
+    "2025": {
+     "test_auc": 0.5212,
+     "bot": {
+      "n": 15257,
+      "avg_r": -0.0113,
+      "kept": 3358,
+      "kept_avg_r": 0.0937
+     },
+     "all": {
+      "n": 167069,
+      "avg_r": -0.0213,
+      "kept": 33625,
+      "kept_avg_r": 0.0434
+     }
+    },
+    "2026": {
+     "test_auc": 0.51,
+     "bot": {
+      "n": 16839,
+      "avg_r": -0.0303,
+      "kept": 4422,
+      "kept_avg_r": 0.0154
+     },
+     "all": {
+      "n": 195249,
+      "avg_r": -0.0602,
+      "kept": 44483,
+      "kept_avg_r": -0.0028
+     }
+    }
+   }
+  },
+  "tuned_lightgbm": {
+   "test_auc": 0.5258,
+   "bot_avg_r": -0.0205,
+   "bot_kept_avg_r": 0.0286,
+   "years": {
+    "2023": {
+     "test_auc": 0.5284,
+     "bot": {
+      "n": 6189,
+      "avg_r": -0.0642,
+      "kept": 3047,
+      "kept_avg_r": -0.119
+     },
+     "all": {
+      "n": 68668,
+      "avg_r": -0.0571,
+      "kept": 22752,
+      "kept_avg_r": -0.0041
+     }
+    },
+    "2024": {
+     "test_auc": 0.5312,
+     "bot": {
+      "n": 8918,
+      "avg_r": 0.0238,
+      "kept": 1918,
+      "kept_avg_r": 0.114
+     },
+     "all": {
+      "n": 99632,
+      "avg_r": -0.004,
+      "kept": 19662,
+      "kept_avg_r": 0.0895
+     }
+    },
+    "2025": {
+     "test_auc": 0.5199,
+     "bot": {
+      "n": 15257,
+      "avg_r": -0.0113,
+      "kept": 4105,
+      "kept_avg_r": 0.0944
+     },
+     "all": {
+      "n": 167069,
+      "avg_r": -0.0213,
+      "kept": 37825,
+      "kept_avg_r": 0.0476
+     }
+    },
+    "2026": {
+     "test_auc": 0.5235,
+     "bot": {
+      "n": 16839,
+      "avg_r": -0.0303,
+      "kept": 2963,
+      "kept_avg_r": 0.025
+     },
+     "all": {
+      "n": 195249,
+      "avg_r": -0.0602,
+      "kept": 34730,
+      "kept_avg_r": -0.0049
+     }
+    }
+   }
+  },
+  "tuned_trees": {
+   "test_auc": 0.5294,
+   "bot_avg_r": -0.0205,
+   "bot_kept_avg_r": 0.0341,
+   "years": {
+    "2023": {
+     "test_auc": 0.5304,
+     "bot": {
+      "n": 6189,
+      "avg_r": -0.0642,
+      "kept": 2869,
+      "kept_avg_r": -0.1176
+     },
+     "all": {
+      "n": 68668,
+      "avg_r": -0.0571,
+      "kept": 20225,
+      "kept_avg_r": -0.0052
+     }
+    },
+    "2024": {
+     "test_auc": 0.5415,
+     "bot": {
+      "n": 8918,
+      "avg_r": 0.0238,
+      "kept": 2841,
+      "kept_avg_r": 0.1325
+     },
+     "all": {
+      "n": 99632,
+      "avg_r": -0.004,
+      "kept": 28269,
+      "kept_avg_r": 0.0975
+     }
+    },
+    "2025": {
+     "test_auc": 0.5225,
+     "bot": {
+      "n": 15257,
+      "avg_r": -0.0113,
+      "kept": 3413,
+      "kept_avg_r": 0.1041
+     },
+     "all": {
+      "n": 167069,
+      "avg_r": -0.0213,
+      "kept": 33572,
+      "kept_avg_r": 0.0521
+     }
+    },
+    "2026": {
+     "test_auc": 0.5233,
+     "bot": {
+      "n": 16839,
+      "avg_r": -0.0303,
+      "kept": 2953,
+      "kept_avg_r": 0.0174
+     },
+     "all": {
+      "n": 195249,
+      "avg_r": -0.0602,
+      "kept": 34539,
+      "kept_avg_r": -0.0026
+     }
+    }
+   }
+  }
+ },
+ "final": {
+  "fold": "final",
+  "model": "tuned_trees",
+  "threshold": 0.52718,
+  "valid_auc": 0.529
+ }
+}
